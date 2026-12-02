@@ -1,6 +1,11 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Nodes;
+using System.Net.Mime;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+
 #if NET9_0_OR_GREATER
 using Microsoft.OpenApi;
 #endif
@@ -8,10 +13,10 @@ using Microsoft.OpenApi;
 namespace TinyHelpers.AspNetCore.Extensions;
 
 /// <summary>
-/// Adds endpoint metadata helpers to <see cref="RouteHandlerBuilder" /> so route declarations and their OpenAPI behavior stay together.
+/// Adds endpoint metadata helpers for <see cref="IEndpointConventionBuilder" /> implementations, including <see cref="RouteHandlerBuilder" />.
 /// </summary>
 /// <remarks>
-/// Keeping response and header metadata next to the route mapping makes minimal APIs easier to review and helps the
+/// Keeping request and response metadata next to the route mapping makes minimal APIs easier to review and helps the
 /// generated OpenAPI document remain synchronized with the endpoint behavior.
 /// </remarks>
 /// <seealso cref="RouteHandlerBuilder"/>
@@ -37,7 +42,7 @@ public static class RouteHandlerBuilderExtensions
         return builder;
     }
 
-    extension(RouteHandlerBuilder builder)
+    extension<TBuilder>(TBuilder builder) where TBuilder : IEndpointConventionBuilder
     {
 #if NET10_0_OR_GREATER
         /// <summary>
@@ -45,8 +50,8 @@ public static class RouteHandlerBuilderExtensions
         /// </summary>
         /// <param name="statusCode">The HTTP status code to annotate.</param>
         /// <param name="description">The text to show in the generated OpenAPI document.</param>
-        /// <returns>The same <see cref="RouteHandlerBuilder" /> so additional configuration can continue fluently.</returns>
-        public RouteHandlerBuilder WithResponseDescription(int statusCode, string description)
+        /// <returns>The same <typeparamref name="TBuilder"/> so additional configuration can continue fluently.</returns>
+        public TBuilder WithResponseDescription(int statusCode, string description)
         {
             builder.AddOpenApiOperationTransformer((operation, _, _) =>
             {
@@ -66,8 +71,8 @@ public static class RouteHandlerBuilderExtensions
         /// </summary>
         /// <param name="description">The OpenAPI description for the <c>Location</c> header.</param>
         /// <param name="statusCode">The status code whose response should advertise the header.</param>
-        /// <returns>The same <see cref="RouteHandlerBuilder" /> so additional configuration can continue fluently.</returns>
-        public RouteHandlerBuilder WithLocationHeader(string description = "Location of the created resource", int statusCode = StatusCodes.Status201Created)
+        /// <returns>The same <typeparamref name="TBuilder"/> so additional configuration can continue fluently.</returns>
+        public TBuilder WithLocationHeader(string description = "Location of the created resource", int statusCode = StatusCodes.Status201Created)
         {
             builder.AddOpenApiOperationTransformer((operation, _, _) =>
             {
@@ -88,6 +93,43 @@ public static class RouteHandlerBuilderExtensions
                             Format = "uri"
                         }
                     };
+                }
+
+                return Task.CompletedTask;
+            });
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Parses a JSON string and uses it as an example for the endpoint's <c>application/json</c> request body in OpenAPI.
+        /// </summary>
+        /// <param name="example">The example payload as valid JSON text.</param>
+        /// <returns>The same <typeparamref name="TBuilder" /> so calls can be chained.</returns>
+        /// <exception cref="JsonException"><paramref name="example" /> is not valid JSON.</exception>
+        /// <remarks>
+        /// The example is applied only if the generated OpenAPI operation already describes an <c>application/json</c>
+        /// request body. It does not change how the endpoint handles requests.
+        /// </remarks>
+        public TBuilder WithExample([StringSyntax(StringSyntaxAttribute.Json)] string example)
+            => builder.WithExample(JsonNode.Parse(example));
+
+        /// <summary>
+        /// Uses a <see cref="JsonNode" /> as an example for the endpoint's <c>application/json</c> request body in OpenAPI.
+        /// </summary>
+        /// <param name="example">The example payload, or <see langword="null" /> to clear the example.</param>
+        /// <returns>The same <typeparamref name="TBuilder" /> so calls can be chained.</returns>
+        /// <remarks>
+        /// The example is applied only if the generated OpenAPI operation already describes an <c>application/json</c>
+        /// request body. It does not change how the endpoint handles requests.
+        /// </remarks>
+        public TBuilder WithExample(JsonNode? example)
+        {
+            builder.AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                if (operation.RequestBody?.Content?.TryGetValue(MediaTypeNames.Application.Json, out var mediaType) == true && mediaType is OpenApiMediaType content)
+                {
+                    content.Example = example;
                 }
 
                 return Task.CompletedTask;
