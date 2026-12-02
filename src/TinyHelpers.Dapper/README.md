@@ -18,10 +18,10 @@ The package targets:
 - .NET 8
 - .NET 9
 - .NET 10
+- .NET 11
 
 Notes:
 
-- `DateOnlyTypeHandler` and `TimeOnlyTypeHandler` are available only on .NET 6+ targets, so they are not compiled for .NET Standard 2.0.
 - `JsonTypeHandler<T>` can be used with any CLR type that Dapper maps to and from JSON columns.
 
 ## Installation
@@ -58,18 +58,6 @@ Use it when a database column stores a small set of string values and you want t
 Converts `IEnumerable<string>` values to a single delimited string.
 
 Use it when you want consuming code to stay sequence-oriented while still persisting a simple delimited representation. Keep the separator aligned with the stored format so query results can reconstruct the sequence correctly.
-
-### `DateOnlyTypeHandler`
-
-Maps `DateOnly` values to a database `date` column.
-
-Use it when you want to persist calendar dates without introducing an artificial time component or repeating manual `DateTime` conversions.
-
-### `TimeOnlyTypeHandler`
-
-Maps `TimeOnly` values to a database `time` column.
-
-Use it when you want to persist a time of day without tying it to a calendar date.
 
 ### `TimeSpanTypeHandler`
 

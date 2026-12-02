@@ -17,6 +17,7 @@ The package targets:
 - .NET 8
 - .NET 9
 - .NET 10
+- .NET 11
 
 It is designed to be used with [Swashbuckle.AspNetCore](https://github.com/domaindrivendev/Swashbuckle.AspNetCore)
 and `AddSwaggerGen(...)`.

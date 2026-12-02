@@ -22,12 +22,13 @@ The package targets:
 - .NET 8
 - .NET 9
 - .NET 10
+- .NET 11
 
-OpenAPI features are available when the consuming project targets .NET 9 or .NET 10. Some extensions are framework-specific:
+OpenAPI features are available when the consuming project targets .NET 9 or later. Some extensions are framework-specific:
 
 - `EnableEnumSupport()` is available only on .NET 9
 - `UseStrictNumericSchemas()` is available only on .NET 10+
-- `WithResponseDescription()` and `WithLocationHeader()` are available only on .NET 10+
+- `WithResponseDescription()`, `WithLocationHeader()`, and `WithExample()` are available only on .NET 10+
 
 ## Installation
 
@@ -222,8 +223,10 @@ public IActionResult SecretArea()
 | `ProducesDefaultProblem(params int[] statusCodes)` | Adds `ProblemDetails` responses to the route metadata for expected failure status codes. | .NET 8+ |
 | `WithResponseDescription(int statusCode, string description)` | Updates the description of an existing OpenAPI response when the generated text is too generic. | .NET 10+ |
 | `WithLocationHeader(string description, int statusCode)` | Adds a required `Location` header to the specified creation response. | .NET 10+ |
+| `WithExample(string example)` | Parses JSON text and uses it as an OpenAPI request body example. Invalid JSON throws a `JsonException` when the helper is called. | .NET 10+ |
+| `WithExample(JsonNode? example)` | Uses an existing JSON node as an OpenAPI request body example, or clears the example when the node is `null`. | .NET 10+ |
 
-These helpers keep Minimal API behavior and OpenAPI metadata close to the route mapping. This makes endpoint declarations easier to review and helps the generated document stay synchronized with runtime behavior.
+These helpers keep OpenAPI metadata close to the route mapping. `ProducesDefaultProblem()` extends `RouteHandlerBuilder`, while the .NET 10+ helpers work with any `IEndpointConventionBuilder`. Both `WithExample()` overloads only affect an existing `application/json` request body in the generated OpenAPI document; they do not change runtime request handling.
 
 ### Example
 
@@ -232,7 +235,7 @@ app.MapPost("/orders", () => Results.Created("/orders/1", new { Id = 1 }))
    .ProducesDefaultProblem(StatusCodes.Status400BadRequest, StatusCodes.Status500InternalServerError);
 ```
 
-### .NET 10 example
+### .NET 10+ example
 
 ```csharp
 app.MapPost("/orders", () => Results.Created("/orders/1", new { Id = 1 }))
@@ -242,7 +245,7 @@ app.MapPost("/orders", () => Results.Created("/orders/1", new { Id = 1 }))
 
 ## OpenAPI
 
-The OpenAPI extensions are available when the consuming project uses the package on .NET 9 or .NET 10. They centralize reusable OpenAPI conventions so shared parameters, error responses, schema IDs, and schema transformations do not need to be repeated for every endpoint or document.
+The OpenAPI extensions are available when the consuming project uses the package on .NET 9 or later. They centralize reusable OpenAPI conventions so shared parameters, error responses, schema IDs, and schema transformations do not need to be repeated for every endpoint or document.
 
 ### `OpenApiExtensions`
 
@@ -258,7 +261,7 @@ The OpenAPI extensions are available when the consuming project uses the package
 | `AddTimeExamples()` | Adds readable examples for `TimeSpan` and `TimeOnly`. | Helps readers understand the expected format. |
 | `EnableEnumSupport()` | Improves enum representation in the document. | .NET 9 only. |
 | `UseFullTypeNameSchemaIds()` | Uses the full type name for schema IDs. | Prevents collisions between types with the same name. |
-| `UseStrictNumericSchemas()` | Removes the `string` fallback from numeric schemas. | .NET 10 only. |
+| `UseStrictNumericSchemas()` | Removes the `string` fallback from numeric schemas. | .NET 10+. |
 
 ### `OpenApiSchemaHelper`
 
@@ -272,7 +275,7 @@ This utility creates ready-to-use schema fragments that can be reused in transfo
 - `CreateSchema(IEnumerable<string> values, string? defaultValue = null)`
 - `CreateSchema<TEnum>(TEnum? defaultValue = null)`
 
-#### .NET 10
+#### .NET 10+
 
 - `CreateStringSchema(string? defaultValue = null)`
 - `CreateSchema<TValue>(JsonSchemaType type, string? format = null)`
